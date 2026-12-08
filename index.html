@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Der Datentresor – Rätsel zu Bit, Byte und Einheiten</title>
+<style>
+:root{--bg:#0e1322;--bg2:#151c31;--card:#1b2440;--line:#2c3758;--ink:#eef1f8;--soft:#a3acc4;--acc:#f2c418;--ok:#2ea043;--bad:#e6261f;
+--r1:#2ea043;--r2:#1f6fe0;--r3:#7b4fe0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+.bits{position:fixed;inset:0;font:600 18px/1.6 ui-monospace,Consolas,monospace;color:#3a7bff;opacity:.05;word-break:break-all;padding:12px;letter-spacing:5px;pointer-events:none;overflow:hidden}
+.wrap{position:relative;max-width:1080px;margin:0 auto;padding:24px 20px 80px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#f2c418,#f28c18);display:grid;place-items:center;font-size:30px;box-shadow:0 6px 18px rgba(242,196,24,.25)}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}
+.sub{color:var(--soft);margin:0;font-size:15px}
+.hdr-r{margin-left:auto;display:flex;gap:8px}
+.btn{background:var(--acc);color:#1a1400;border:0;border-radius:12px;padding:10px 18px;font-weight:700}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:10px}
+/* map */
+.map{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+.room{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 44px 14px 16px;text-align:left;color:var(--ink);position:relative}
+.room.cur{border-color:var(--c)}
+.room.lock{opacity:.45;cursor:not-allowed}
+.room .lv{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.room .nm{font-weight:800;font-size:18px;margin:2px 0}
+.room .st{font-size:14px;color:var(--soft)}
+.room .bar{height:6px;border-radius:3px;background:#0e1322;margin-top:10px;overflow:hidden}
+.room .bar i{display:block;height:100%;background:var(--c);width:0;transition:width .4s}
+.room .badge{position:absolute;right:12px;top:10px;font-size:22px}
+/* story */
+.story{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,var(--card)),var(--card));border:1.5px solid color-mix(in srgb,var(--c) 50%,var(--line));border-radius:18px;padding:18px 22px;margin-bottom:18px}
+.story h2{margin:0 0 6px;font-size:24px}
+.story p{margin:0;color:#d3d8e6}
+/* password */
+.pw{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--bg2);border:1.5px dashed var(--line);border-radius:18px;padding:16px 20px;margin-bottom:18px}
+.slots{display:flex;gap:8px}
+.slot{width:46px;height:56px;border-radius:12px;background:#0b0f1c;border:2px solid var(--line);display:grid;place-items:center;font:800 26px ui-monospace,Consolas,monospace;color:var(--acc)}
+.slot.got{border-color:var(--acc);box-shadow:0 0 14px rgba(242,196,24,.25)}
+.pw .lbl{font-weight:700}
+.pw .lbl small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+.pw input{width:170px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#0b0f1c;color:var(--ink);text-transform:uppercase;letter-spacing:.2em;font-weight:800}
+/* puzzles */
+.pz{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px 22px;margin-bottom:16px}
+.pz.done{border-color:var(--ok)}
+.pz h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}
+.pz h3 .n{width:32px;height:32px;border-radius:10px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:16px;flex:none}
+.pz h3 .ok{margin-left:auto;font-size:14px;color:var(--ok);font-weight:800}
+.pz .q{color:#d3d8e6;margin:6px 0 12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inp{padding:9px 12px;border-radius:10px;border:2px solid var(--line);background:#0b0f1c;color:var(--ink);width:140px}
+.inp.w{width:220px}
+select.inp{width:auto}
+.fb{margin:10px 0 0;font-weight:600}
+.fb.ok{color:#5fd47a}.fb.bad{color:#ff7a73}
+.hint{margin-top:10px;background:#0f1a33;border-left:4px solid var(--acc);border-radius:8px;padding:8px 12px;font-size:15px;color:#d3d8e6}
+.tools{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.reward{display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:#13261b;color:#9be6ad;border-radius:10px;padding:6px 12px;font-weight:700}
+.reward b{font:800 22px ui-monospace,Consolas,monospace;color:var(--acc)}
+/* lamps */
+.lamps{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.lamp{width:64px;border-radius:12px;border:2px solid var(--line);background:#0b0f1c;color:var(--soft);padding:8px 0 6px;text-align:center}
+.lamp .bulb{font-size:26px;filter:grayscale(1) brightness(.6)}
+.lamp.on{border-color:var(--acc);color:var(--ink);box-shadow:0 0 16px rgba(242,196,24,.35)}
+.lamp.on .bulb{filter:none}
+.lamp .v{font-weight:800;font-size:15px}
+.lamp .b{font:800 18px ui-monospace,Consolas,monospace}
+.sum{font-weight:800;font-size:18px}
+/* ascii */
+.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:.08em;background:#0b0f1c;border-radius:12px;padding:10px 14px;display:inline-block;color:#8fd0ff;margin:4px 0 10px}
+.asc{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;font-size:13px;margin-bottom:12px}
+.asc span{background:#0b0f1c;border-radius:6px;text-align:center;padding:3px 0}
+.asc b{display:block;font-size:15px;color:var(--acc)}
+/* sort */
+.sort{display:flex;flex-direction:column;gap:6px;max-width:420px}
+.sit{display:flex;align-items:center;gap:8px;background:#0b0f1c;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:700}
+.sit span{flex:1}
+.sit button{background:var(--line);color:var(--ink);border:0;border-radius:8px;width:32px;height:30px}
+/* memory */
+.mem{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:720px}
+.card{height:74px;border-radius:12px;border:2px solid var(--line);background:linear-gradient(135deg,#223060,#1b2440);color:transparent;font-weight:800;font-size:16px;display:grid;place-items:center;user-select:none}
+.card::after{content:"?";color:#5c6a94;font-size:24px}
+.card.up,.card.got{background:#0b0f1c;color:var(--ink)}
+.card.up::after,.card.got::after{content:none}
+.card.got{border-color:var(--ok);color:#9be6ad}
+.card.up{border-color:var(--acc)}
+/* statements */
+.stm{display:flex;flex-direction:column;gap:6px}
+.stm label{display:flex;gap:10px;align-items:center;background:#0b0f1c;border-radius:10px;padding:8px 12px;cursor:pointer}
+.stm input{width:20px;height:20px;accent-color:var(--bad)}
+/* stick */
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.file{background:#0b0f1c;border:2px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left;color:var(--ink)}
+.file.sel{border-color:var(--acc);background:#2a2610}
+.file .fi{font-size:22px}.file .fs{color:var(--soft);font-size:14px}
+.stick{height:26px;border-radius:13px;background:#0b0f1c;border:2px solid var(--line);overflow:hidden;position:relative;max-width:620px}
+.stick i{display:block;height:100%;background:linear-gradient(90deg,#2ea043,#f2c418);transition:width .3s}
+.stick.over i{background:var(--bad)}
+.stick span{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:800}
+/* dials */
+.dials{display:flex;gap:14px;flex-wrap:wrap}
+.dial{background:#0b0f1c;border-radius:14px;padding:10px 14px;border:1.5px solid var(--line);max-width:300px}
+.dial p{margin:0 0 8px;font-size:15px;color:#d3d8e6}
+.dial .dv{display:flex;align-items:center;gap:8px}
+.dial .dv b{font:800 30px ui-monospace,Consolas,monospace;width:34px;text-align:center;color:var(--acc)}
+.dial .dv button{background:var(--line);color:var(--ink);border:0;border-radius:8px;width:36px;height:34px;font-size:18px}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(5,8,16,.72);display:none;place-items:center;z-index:50;padding:20px}
+.ov.show{display:grid}
+.dlg{background:var(--bg2);border:1.5px solid var(--line);border-radius:20px;padding:22px 26px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.dlg h2{margin:0 0 8px}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.calc input{width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:#0b0f1c;color:var(--ink);font:700 22px ui-monospace,Consolas,monospace}
+.calc .res{font:800 26px ui-monospace,Consolas,monospace;color:var(--acc);margin:10px 0;min-height:36px}
+.calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.calc .keys button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:10px 0;font-weight:800;font-size:18px}
+.cert{text-align:center}
+.cert .big{font-size:64px}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:60;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.sol table{width:100%;border-collapse:collapse;font-size:15px}
+.sol td,.sol th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.ver{position:fixed;left:10px;bottom:8px;font-size:12px;color:#4d5878;user-select:none}
+@media (max-width:760px){.map{grid-template-columns:1fr}.mem{grid-template-columns:repeat(4,1fr)}.asc{grid-template-columns:repeat(7,1fr)}}
+</style>
+</head>
+<body>
+<div class="bits" id="bits"></div>
+<div class="wrap">
+<header>
+ <div class="logo">🔐</div>
+ <div><h1>Der Datentresor</h1><p class="sub">Rätsel-Labor zu Bit, Byte und Speichereinheiten · Informatik Klasse 7</p></div>
+ <div class="hdr-r"><button class="btn sm" id="tChip" type="button" hidden>👩‍🏫 Lehrkraft-Vorschau</button><button class="btn ghost sm" id="calcBtn" type="button">🧮 Rechner</button><button class="btn ghost sm" id="helpBtn" type="button">❔ Spielregeln</button></div>
+</header>
+<div class="map" id="map"></div>
+<main id="main"></main>
+</div>
+<div class="ver" id="ver" title="">Datentresor v1.1</div>
+<div class="ov" id="ov"><div class="dlg" id="dlg"></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='datentresor-v1';
+let S={room:0,solved:{},open:[false,false,false],hint:{},seen:false,st:{}};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r)S=Object.assign(S,r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const TKEY='datentresor-lk-v1';let T={preview:false,show:false};
+try{const r=JSON.parse(localStorage.getItem(TKEY)||'null');if(r)T=Object.assign(T,r)}catch(e){}
+const tsave=()=>{try{localStorage.setItem(TKEY,JSON.stringify(T))}catch(e){}};
+const norm=s=>String(s).trim().toUpperCase().replace(/\s+/g,'');
+const num=s=>{const t=String(s).trim().replace(/\s|\./g,'').replace(',','.');return t===''?NaN:Number(t)};
+
+/* ---------------- rooms & puzzles ---------------- */
+const ROOMS=[
+ {title:'Der Bit-Keller',lv:'Stufe 1 · Einstieg',stars:'⭐',c:'var(--r1)',word:'BYTES',
+  story:'Bitty hat den Code zum großen Datentresor in drei Räumen versteckt. Im Bit-Keller liegen fünf Rätsel. Jedes gelöste Rätsel verrät dir einen Buchstaben. Setze daraus das Passwort zusammen und öffne die Tür zum nächsten Raum.',
+  pz:['lamp','ascii','sort','who','photo']},
+ {title:'Das Einheiten-Labyrinth',lv:'Stufe 2 · für Schnelle',stars:'⭐⭐',c:'var(--r2)',word:'CODE',
+  story:'Geschafft, die erste Tür ist offen! Im Labyrinth wird es kniffliger: Hier musst du Einheiten blitzschnell erkennen, Fehler aufspüren und einen USB-Stick geschickt packen.',
+  pz:['memory','detective','stick','dials']},
+ {title:'Der Meister-Tresor',lv:'Stufe 3 · für ganz Schnelle',stars:'⭐⭐⭐',c:'var(--r3)',word:'GIB',
+  story:'Nur echte Daten-Profis kommen bis hierher. Die letzten drei Rätsel schützen den Tresor selbst. Denk genau nach, und nutze ruhig den Rechner.',
+  pz:['bits','disk','cipher']}
+];
+const LETTER={lamp:'B',ascii:'Y',sort:'T',who:'E',photo:'S',memory:'C',detective:'O',stick:'D',dials:'E',bits:'G',disk:'I',cipher:'B'};
+
+const ASCII_ROW=()=>'<div class="asc">'+Array.from({length:26},(_,i)=>`<span><b>${String.fromCharCode(65+i)}</b>${65+i}</span>`).join('')+'</div>';
+const SORT0=['2 MiB','1 KiB','3 Bit','1100 KiB','1 Byte','1000 Byte'];
+const SORTOK=['3 Bit','1 Byte','1000 Byte','1 KiB','1100 KiB','2 MiB'];
+const PAIRS=[['2 KiB','2048 Byte'],['3 Byte','24 Bit'],['4096 MiB','4 GiB'],['1 MiB','1024 KiB'],['1 TiB','1024 GiB'],['16 Bit','2 Byte']];
+const STM=[['2 Byte = 16 Bit',true],['3 KiB = 3000 Byte',false],['4096 MiB = 4 GiB',true],['1 MiB = 1024 Byte',false],['Ein ASCII-Zeichen braucht 1 Byte.',true],['512 KiB sind mehr als 1 MiB.',false]];
+const FILES=[['🎬','Video A',600],['🎞️','Video B',350],['🎵','Musik',200],['🖼️','Fotos',180],['🎮','Spiel',424],['📊','Präsentation',74],['🎧','Hörbuch',250]];
+const DIALS=[['Wie viele Bit hat ein halbes Byte?',4],['Wie viele Dateien mit je 128 KiB passen in 1 MiB?',8],['Wie viele Byte braucht das Wort BIT im ASCII-Code?',3]];
+
+const P={
+ lamp:{t:'Das Lampenschloss',
+  q:'Das Schloss öffnet sich, wenn die Lampen die <b>Anzahl der Bit in 3 Byte</b> als Binärzahl zeigen. Klicke die Lampen an.',
+  hints:['Ein Byte hat 8 Bit. Wie viele Bit sind dann 3 Byte?','3 · 8 = 24. Welche Stellenwerte ergeben zusammen 24?'],
+  sol:'24 = 16 + 8, also 00011000',
+  render(st){const v=st.v||0;return `<div class="lamps">${[128,64,32,16,8,4,2,1].map(w=>`<button type="button" class="lamp ${v&w?'on':''}" data-w="${w}"><div class="bulb">💡</div><div class="v">${w}</div><div class="b">${v&w?1:0}</div></button>`).join('')}</div><div class="row"><span class="sum">Summe: ${v}</span><button type="button" class="btn sm" data-check>Prüfen</button></div>`},
+  bind(el,st,id){el.querySelectorAll('.lamp').forEach(b=>b.onclick=()=>{st.v=(st.v||0)^+b.dataset.w;save();renderPz(id)})},
+  check:st=>st.v===24},
+ ascii:{t:'Die Geheimbotschaft',
+  q:'Auf einem Zettel im Keller stehen fünf Byte. Jedes Byte ist ein Buchstabe im ASCII-Code. Übersetze die Botschaft.',
+  hints:['Rechne jedes Byte erst in eine Dezimalzahl um. Nutze die Stellenwerte 128, 64, 32, 16, 8, 4, 2, 1.','Das erste Byte: 01000100 = 64 + 4 = 68. In der Tabelle ist 68 der Buchstabe D.'],
+  sol:'68 65 84 69 78 = DATEN',
+  render:st=>`<div class="code">01000100 01000001 01010100 01000101 01001110</div>${ASCII_ROW()}<div class="row"><input class="inp w" data-a="w" value="${esc(st.w||'')}" placeholder="Botschaft"><button type="button" class="btn sm" data-check>Prüfen</button></div>`,
+  check:st=>norm(st.w)==='DATEN'},
+ sort:{t:'Die Größen-Treppe',
+  q:'Die Kisten im Regal sind durcheinander. Sortiere sie mit den Pfeilen von der <b>kleinsten</b> (oben) zur <b>größten</b> Speichermenge (unten).',
+  hints:['Rechne alles in Byte oder in KiB um. 1 Byte = 8 Bit, 1 KiB = 1024 Byte, 1 MiB = 1024 KiB.','1000 Byte sind etwas weniger als 1 KiB. 1100 KiB sind mehr als 1 MiB, aber weniger als 2 MiB.'],
+  sol:'3 Bit < 1 Byte < 1000 Byte < 1 KiB < 1100 KiB < 2 MiB',
+  render(st){const o=st.o||SORT0;return `<div class="sort">${o.map((x,i)=>`<div class="sit"><span>${esc(x)}</span><button type="button" data-mv="${i}" data-d="-1" ${i?'':'disabled'}>▲</button><button type="button" data-mv="${i}" data-d="1" ${i<o.length-1?'':'disabled'}>▼</button></div>`).join('')}</div><div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-check>Prüfen</button></div>`},
+  bind(el,st,id){el.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const o=(st.o||SORT0).slice(),i=+b.dataset.mv,j=i+ +b.dataset.d;[o[i],o[j]]=[o[j],o[i]];st.o=o;save();renderPz(id)})},
+  check:st=>(st.o||SORT0).join('|')===SORTOK.join('|')},
+ who:{t:'Wer bin ich?',
+  q:'Drei Einheiten haben sich verkleidet. Finde heraus, wer sich hinter jedem Rätsel versteckt.',
+  hints:['Die Treppe lautet: Bit, Byte, KiB, MiB, GiB, TiB.','Zwischen Bit und Byte liegt der Faktor 8, sonst immer 1024.'],
+  sol:'1) Byte · 2) KiB · 3) TiB',
+  render(st){const R=[['Ich bin 8-mal so groß wie ein Bit.','a'],['1024 von mir ergeben 1 MiB.','b'],['Ich bin genau 1024 GiB groß.','c']];const O=['Bit','Byte','KiB','MiB','GiB','TiB'];
+   return R.map(([t,k],i)=>`<div class="row" style="margin-bottom:8px"><span style="min-width:300px">${i+1}) ${t}</span><select class="inp" data-a="${k}"><option value="">wähle …</option>${O.map(o=>`<option ${st[k]===o?'selected':''}>${o}</option>`).join('')}</select></div>`).join('')+'<button type="button" class="btn sm" data-check>Prüfen</button>'},
+  check:st=>st.a==='Byte'&&st.b==='KiB'&&st.c==='TiB'},
+ photo:{t:'Der volle Stick',
+  q:'Bitty will Fotos auf einen USB-Stick mit <b>1 GiB</b> kopieren. Jedes Foto braucht <b>5 MiB</b>. Wie viele Fotos passen <b>vollständig</b> darauf?',
+  hints:['Rechne 1 GiB in MiB um.','1024 MiB : 5 MiB = 204,8. Ein halbes Foto kann man nicht speichern.'],
+  sol:'1024 : 5 = 204,8, abgerundet 204 Fotos',
+  render:st=>`<div class="row"><input class="inp" data-a="n" value="${esc(st.n||'')}" placeholder="Anzahl"> <span>Fotos</span><button type="button" class="btn sm" data-check>Prüfen</button></div>`,
+  check:st=>num(st.n)===204},
+ memory:{t:'Das Einheiten-Memory',
+  q:'Decke immer zwei Karten auf. Finde die Paare, die <b>gleich viel Speicher</b> bedeuten. Das Rätsel ist gelöst, wenn alle Paare gefunden sind.',
+  hints:['Rechne jeweils eine Stufe auf der Treppe nach oben oder unten.','Beispiel: 2 KiB · 1024 = 2048 Byte.'],
+  sol:PAIRS.map(p=>p.join(' = ')).join(' · '),
+  render(st){if(!st.deck){const d=[];PAIRS.forEach((p,i)=>p.forEach(x=>d.push([x,i])));for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}st.deck=d;st.got=[];st.up=[];st.tries=0;save()}
+   return `<div class="mem">${st.deck.map(([x,p],i)=>`<button type="button" class="card ${st.got.includes(p)?'got':st.up.includes(i)?'up':''}" data-c="${i}">${esc(x)}</button>`).join('')}</div><p class="fb" style="color:var(--soft);font-weight:400">Gefundene Paare: ${st.got.length} von ${PAIRS.length} · Versuche: ${st.tries}</p>`},
+  bind(el,st,id){el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const i=+b.dataset.c,p=st.deck[i][1];if(st.got.includes(p)||st.up.includes(i)||st.lock)return;st.up.push(i);
+   if(st.up.length===2){st.tries++;const [a,c]=st.up;if(st.deck[a][1]===st.deck[c][1]){st.got.push(p);st.up=[];save();renderPz(id);if(st.got.length===PAIRS.length)solve(id)}else{st.lock=true;renderPz(id);setTimeout(()=>{st.up=[];st.lock=false;save();renderPz(id)},900)}}else{save();renderPz(id)}})},
+  check:st=>st.got&&st.got.length===PAIRS.length,auto:true},
+ detective:{t:'Der Fehlerdetektiv',
+  q:'Ein Spion hat falsche Aussagen in Bittys Notizbuch geschmuggelt. <b>Markiere alle falschen Aussagen</b>, und nur diese.',
+  hints:['Es sind genau drei Aussagen falsch.','Prüfe die Faktoren: Bit und Byte = 8, alle anderen Stufen = 1024 (nicht 1000).'],
+  sol:'Falsch: 3 KiB = 3000 Byte (richtig 3072) · 1 MiB = 1024 Byte (richtig 1024 KiB) · 512 KiB > 1 MiB (512 KiB ist die Hälfte)',
+  render:st=>`<div class="stm">${STM.map(([t],i)=>`<label><input type="checkbox" data-x="${i}" ${(st.x||[]).includes(i)?'checked':''}> ${esc(t)}</label>`).join('')}</div><div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-check>Prüfen</button></div>`,
+  bind(el,st){el.querySelectorAll('[data-x]').forEach(c=>c.onchange=()=>{const i=+c.dataset.x;st.x=(st.x||[]).filter(y=>y!==i);if(c.checked)st.x.push(i);save()})},
+  check:st=>STM.every(([,ok],i)=>(st.x||[]).includes(i)===!ok)},
+ stick:{t:'Stick-Tetris',
+  q:'Packe den USB-Stick mit <b>1 GiB</b> so, dass er <b>ganz genau voll</b> ist, ohne ein einziges freies MiB. Klicke Dateien an, um sie auf den Stick zu legen oder wieder herunterzunehmen.',
+  hints:['Rechne zuerst: 1 GiB = 1024 MiB. Die ausgewählten Dateien müssen zusammen genau 1024 MiB ergeben.','Es gibt mehrere Lösungen. Probiere zum Beispiel mit dem größten Video: Was fehlt dann noch bis 1024?'],
+  sol:'z. B. Video A + Spiel (600 + 424) · Video A + Video B + Präsentation (600 + 350 + 74) · Video B + Spiel + Hörbuch (350 + 424 + 250)',
+  render(st){const sel=st.sel||[],sum=sel.reduce((a,i)=>a+FILES[i][2],0);
+   return `<div class="files">${FILES.map(([ic,n,s],i)=>`<button type="button" class="file ${sel.includes(i)?'sel':''}" data-f="${i}"><div class="fi">${ic}</div><b>${n}</b><div class="fs">${s} MiB</div></button>`).join('')}</div>
+   <div class="stick ${sum>1024?'over':''}"><i style="width:${Math.min(100,sum/1024*100)}%"></i><span>${sum} MiB von 1024 MiB${sum>1024?' · zu viel!':''}</span></div><div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-check>Prüfen</button></div>`},
+  bind(el,st,id){el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const i=+b.dataset.f;st.sel=(st.sel||[]).includes(i)?st.sel.filter(x=>x!==i):[...(st.sel||[]),i];save();renderPz(id)})},
+  check:st=>(st.sel||[]).reduce((a,i)=>a+FILES[i][2],0)===1024},
+ dials:{t:'Das Zahlenschloss',
+  q:'Das Schloss hat drei Rädchen. Jede Frage liefert eine Ziffer. Stelle den richtigen Code ein.',
+  hints:['Rädchen 2: 1 MiB = 1024 KiB.','Rädchen 2: 1024 : 128 = 8. Rädchen 3: jedes Zeichen braucht 1 Byte.'],
+  sol:'4 · 8 · 3, also Code 483',
+  render(st){const d=st.d||[0,0,0];return `<div class="dials">${DIALS.map(([t],i)=>`<div class="dial"><p>${i+1}) ${esc(t)}</p><div class="dv"><button type="button" data-dd="${i}" data-s="-1">−</button><b>${d[i]}</b><button type="button" data-dd="${i}" data-s="1">+</button></div></div>`).join('')}</div><div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-check>Prüfen</button></div>`},
+  bind(el,st,id){el.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const d=(st.d||[0,0,0]).slice(),i=+b.dataset.dd;d[i]=(d[i]+ +b.dataset.s+10)%10;st.d=d;save();renderPz(id)})},
+  check:st=>(st.d||[]).join('')==='483'},
+ bits:{t:'Wie viele Bit braucht man?',
+  q:'Mit 1 Bit gibt es 2 Möglichkeiten (0 oder 1), mit 2 Bit schon 4 (00, 01, 10, 11). Beantworte beide Fragen.',
+  hints:['Mit jedem zusätzlichen Bit verdoppelt sich die Anzahl der Möglichkeiten: 2, 4, 8, 16, …','Für a) brauchst du mindestens 26 Möglichkeiten. Für b) rechne 2 · 2 · 2 · 2 · 2 · 2 · 2.'],
+  sol:'a) 5 Bit (2⁵ = 32 ≥ 26, 4 Bit = 16 reichen nicht) · b) 2⁷ = 128 Zeichen',
+  render:st=>`<div class="row" style="margin-bottom:8px"><span style="flex-basis:100%">a) Wie viele Bit braucht man mindestens, um jedem der 26 Großbuchstaben einen eigenen Code zu geben?</span><input class="inp" data-a="a" value="${esc(st.a||'')}"> Bit</div>
+  <div class="row" style="margin-bottom:8px"><span style="flex-basis:100%">b) Der ursprüngliche ASCII-Code nutzt 7 Bit. Wie viele verschiedene Zeichen kann er darstellen?</span><input class="inp" data-a="b" value="${esc(st.b||'')}"> Zeichen</div>
+  <button type="button" class="btn sm" data-check>Prüfen</button>`,
+  check:st=>num(st.a)===5&&num(st.b)===128},
+ disk:{t:'Das Festplatten-Rätsel',
+  q:'Auf der Packung einer Festplatte steht <b>1 TB</b>. Der Hersteller rechnet mit SI-Präfixen: 1 TB = 1 000 000 000 000 Byte. Der Computer rechnet aber binär und zeigt die Größe in GiB an. <b>Wie viele ganze GiB</b> zeigt der Computer an?',
+  hints:['1 GiB = 1024 · 1024 · 1024 Byte = 1 073 741 824 Byte.','Teile 1 000 000 000 000 durch 1 073 741 824 und runde ab. Nutze den Rechner!'],
+  sol:'1 000 000 000 000 : 1 073 741 824 ≈ 931,3, also 931 GiB',
+  render:st=>`<div class="row"><input class="inp" data-a="n" value="${esc(st.n||'')}" placeholder="Anzahl"> <span>GiB</span><button type="button" class="btn sm" data-check>Prüfen</button></div>`,
+  check:st=>num(st.n)===931},
+ cipher:{t:'Der Geheimcode des Tresors',
+  q:'Der Tresor nutzt einen eigenen Code: Jeder Buchstabe bekommt seine Nummer im Alphabet (A = 1, B = 2, … Z = 26). Diese Nummer wird als <b>5-stellige Binärzahl</b> gespeichert. Knacke das Wort.',
+  hints:['Die Stellenwerte bei 5 Stellen: 16, 8, 4, 2, 1.','00010 = 2 = B. Mache mit den anderen Blöcken weiter.'],
+  sol:'2 25 20 5 = BYTE',
+  render:st=>`<div class="code">00010 11001 10100 00101</div><div class="row"><input class="inp w" data-a="w" value="${esc(st.w||'')}" placeholder="Lösungswort"><button type="button" class="btn sm" data-check>Prüfen</button></div>`,
+  check:st=>norm(st.w)==='BYTE'}
+};
+
+/* ---------------- render ---------------- */
+const roomDone=r=>ROOMS[r].pz.every(id=>S.solved[id]);
+const canEnter=r=>T.preview||r===0||S.open[r-1];
+function renderMap(){$('#tChip').hidden=!T.preview;$('#map').innerHTML=ROOMS.map((R,i)=>{const n=R.pz.filter(id=>S.solved[id]).length,ok=canEnter(i);
+ return `<button type="button" class="room ${S.room===i?'cur':''} ${ok?'':'lock'}" style="--c:${R.c}" data-room="${i}" ${ok?'':'aria-disabled="true"'}>
+ <span class="badge">${S.open[i]?'🔓':ok?'🗝️':'🔒'}</span><div class="lv">${R.stars} ${R.lv}</div><div class="nm">${R.title}</div><div class="st">${ok?`${n} von ${R.pz.length} Rätseln gelöst`:'noch verschlossen'}</div><div class="bar"><i style="width:${n/R.pz.length*100}%"></i></div></button>`}).join('');
+ document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const i=+b.dataset.room;if(!canEnter(i))return;S.room=i;save();render();scrollTo({top:0,behavior:'smooth'})})}
+function render(){renderMap();const R=ROOMS[S.room];const m=$('#main');m.style.setProperty('--c',R.c);
+ m.innerHTML=`<section class="story"><h2>${R.stars} ${R.title}</h2><p>${R.story}</p></section>
+ <section class="pw" id="pw"></section>
+ ${R.pz.map((id,i)=>`<section class="pz" id="pz-${id}"></section>`).join('')}`;
+ renderPw();R.pz.forEach(renderPz)}
+function renderPw(){const R=ROOMS[S.room],el=$('#pw');
+ const slots=R.word.split('').map((ch,i)=>{const id=R.pz[i];return `<div class="slot ${S.solved[id]?'got':''}">${S.solved[id]?ch:''}</div>`}).join('');
+ if(S.open[S.room]){const nx=S.room+1;el.innerHTML=`<div class="slots">${slots}</div><div class="lbl">🔓 Tür geöffnet!<small>${nx<ROOMS.length?'Der nächste Raum wartet auf dich.':'Du hast den Datentresor geknackt!'}</small></div>${nx<ROOMS.length?`<button type="button" class="btn" id="nextR">Weiter zu ${ROOMS[nx].title} →</button>`:'<button type="button" class="btn" id="certB">🏆 Urkunde ansehen</button>'}`;
+  const b=$('#nextR');if(b)b.onclick=()=>{S.room=nx;save();render();scrollTo({top:0,behavior:'smooth'})};const c=$('#certB');if(c)c.onclick=cert;return}
+ el.innerHTML=`<div class="slots">${slots}</div><div class="lbl">Passwort für die Tür<small>${roomDone(S.room)?'Alle Buchstaben gefunden. Gib das Passwort ein!':'Löse die Rätsel, um die Buchstaben zu sammeln.'}</small></div><input id="pwIn" maxlength="8" autocomplete="off" spellcheck="false" ${roomDone(S.room)?'':'disabled'}><button type="button" class="btn" id="pwGo" ${roomDone(S.room)?'':'disabled'}>Tür öffnen</button><span class="fb" id="pwFb"></span>`;
+ const go=()=>{if(norm($('#pwIn').value)===R.word){S.open[S.room]=true;save();confetti();renderMap();renderPw();if(S.room===ROOMS.length-1)setTimeout(cert,700)}else{$('#pwFb').className='fb bad';$('#pwFb').textContent='Das Passwort stimmt nicht. Lies die Buchstaben von links nach rechts.'}};
+ $('#pwGo').onclick=go;$('#pwIn').onkeydown=e=>{if(e.key==='Enter')go()}}
+function renderPz(id){const el=$('#pz-'+id);if(!el)return;const p=P[id],R=ROOMS[S.room],i=R.pz.indexOf(id),st=S.st[id]||(S.st[id]={}),done=!!S.solved[id],h=S.hint[id]||0;
+ el.className='pz'+(done?' done':'');
+ el.innerHTML=`<h3><span class="n">${i+1}</span>${p.t}${done?'<span class="ok">✓ gelöst</span>':''}</h3><p class="q">${p.q}</p><div class="body">${p.render(st)}</div>
+ <p class="fb" id="fb-${id}" hidden></p>
+ ${done?`<div class="reward">Dein Buchstabe: <b>${LETTER[id]}</b></div>`:''}
+ ${T.preview&&T.show?`<div class="hint" style="border-color:#7b4fe0"><b>Lösung:</b> ${p.sol}</div>`:''}
+ ${p.hints.slice(0,h).map((t,k)=>`<div class="hint"><b>Tipp ${k+1}:</b> ${t}</div>`).join('')}
+ ${done?'':`<div class="tools">${h<p.hints.length?`<button type="button" class="btn ghost sm" data-hint>💡 Tipp ${h+1} anzeigen</button>`:''}</div>`}`;
+ el.querySelectorAll('[data-a]').forEach(inp=>{inp.oninput=inp.onchange=()=>{st[inp.dataset.a]=inp.value;save()};if(inp.tagName==='INPUT')inp.onkeydown=e=>{if(e.key==='Enter')check(id)}});
+ if(p.bind)p.bind(el,st,id);
+ const hb=el.querySelector('[data-hint]');if(hb)hb.onclick=()=>{S.hint[id]=h+1;save();renderPz(id)};
+ const cb=el.querySelector('[data-check]');if(cb)cb.onclick=()=>check(id)}
+function check(id){const st=S.st[id]||{};if(P[id].check(st))solve(id);else{const f=$('#fb-'+id);f.hidden=false;f.className='fb bad';f.textContent=['Noch nicht richtig. Versuch es nochmal!','Leider falsch. Vielleicht hilft ein Tipp?','Fast? Prüfe deine Rechnung noch einmal.'][Math.floor(Math.random()*3)]}}
+function solve(id){if(S.solved[id])return;S.solved[id]=true;save();renderPz(id);renderPw();renderMap();const f=$('#fb-'+id);if(f){f.hidden=false;f.className='fb ok';f.textContent='Richtig! Du hast einen Buchstaben gefunden.'}
+ if(roomDone(S.room)){confetti(40);setTimeout(()=>{const i=$('#pwIn');if(i){i.scrollIntoView({behavior:'smooth',block:'center'});i.focus()}},600)}}
+
+/* ---------------- dialogs ---------------- */
+const ov=$('#ov'),dlg=$('#dlg');
+function dialog(html){dlg.innerHTML=html;ov.classList.add('show');dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=close)}
+function close(){ov.classList.remove('show')}
+ov.onclick=e=>{if(e.target===ov)close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function rules(){dialog(`<h2>🔐 Willkommen im Datentresor!</h2>
+ <p>Du bist schon fertig? Super! Hier wartet ein Rätsel-Abenteuer rund um <b>Bit, Byte und Speichereinheiten</b>.</p>
+ <ul><li>Es gibt <b>drei Räume</b>. Jeder Raum ist schwieriger als der vorige: ⭐ Einstieg, ⭐⭐ für Schnelle, ⭐⭐⭐ für ganz Schnelle.</li>
+ <li>Jedes gelöste Rätsel verrät dir einen <b>Buchstaben</b>. Zusammen ergeben sie das <b>Passwort</b> für die nächste Tür.</li>
+ <li>Kommst du nicht weiter? Hol dir einen <b>💡 Tipp</b>. Zum Rechnen gibt es oben den <b>🧮 Rechner</b>.</li>
+ <li>Dein Fortschritt wird in diesem Browser gespeichert.</li></ul>
+ <div class="acts"><button type="button" class="btn" data-close>Los geht's!</button></div>`);S.seen=true;save()}
+function cert(){confetti(80);const n=Object.keys(S.solved).length;dialog(`<div class="cert"><div class="big">🏆</div><h2>Datentresor geknackt!</h2><p>Du hast alle <b>${n}</b> Rätsel gelöst und alle drei Türen geöffnet. Du bist offiziell <b>Daten-Meisterin</b> bzw. <b>Daten-Meister</b>!</p><p style="color:var(--soft)">Zeig diese Urkunde deiner Lehrkraft.</p><div class="acts" style="justify-content:center"><button type="button" class="btn" data-close>Schließen</button></div></div>`)}
+function calc(){dialog(`<h2>🧮 Rechner</h2><div class="calc"><input id="cIn" placeholder="z. B. 1024 * 1024" autocomplete="off"><div class="res" id="cRes"></div>
+ <div class="keys">${['7','8','9',':','4','5','6','·','1','2','3','−','0',',','C','+','(',')','⌫','='].map(k=>`<button type="button" data-k="${k}">${k}</button>`).join('')}</div></div><div class="acts"><button type="button" class="btn ghost" data-close>Schließen</button></div>`);
+ const inp=$('#cIn'),res=$('#cRes');
+ const ev=()=>{const t=inp.value.replace(/·|\*|×/g,'*').replace(/:|÷/g,'/').replace(/−/g,'-').replace(/,/g,'.').replace(/\s/g,'');if(!t){res.textContent='';return}
+  if(!/^[0-9+\-*/().]+$/.test(t)){res.textContent='?';return}try{const v=Function('"use strict";return('+t+')')();res.textContent=isFinite(v)?'= '+(Math.round(v*1e6)/1e6).toLocaleString('de-DE',{maximumFractionDigits:6}):'?'}catch(e){res.textContent='…'}};
+ inp.oninput=ev;inp.onkeydown=e=>{if(e.key==='Enter')ev()};
+ dlg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='C')inp.value='';else if(k==='⌫')inp.value=inp.value.slice(0,-1);else if(k==='=')0;else inp.value+=k;ev();inp.focus()});inp.focus()}
+function solutions(){dialog(`<h2>👩‍🏫 Lehrkraft-Zugang</h2>
+ <label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="tPrev" ${T.preview?'checked':''} style="width:20px;height:20px"> <b>Vorschau:</b> alle drei Räume ohne Passwort freischalten</label>
+ <label style="display:flex;gap:10px;align-items:center;margin:6px 0 4px"><input type="checkbox" id="tShow" ${T.show?'checked':''} ${T.preview?'':'disabled'} style="width:20px;height:20px"> Lösung unter jedem Rätsel einblenden (nur in der Vorschau)</label>
+ <p style="color:var(--soft);font-size:14px;margin:0 0 10px">Gilt nur für diesen Browser. Nach der Vorschau wieder abhaken, falls das Gerät später ein Kind benutzt.</p>
+ <h3 style="margin:14px 0 6px">Lösungen</h3><div class="sol"><table><tr><th>Raum</th><th>Rätsel</th><th>Lösung</th></tr>${ROOMS.map((R,r)=>R.pz.map((id,i)=>`<tr><td>${i?'':R.title+'<br><small>Passwort: <b>'+R.word+'</b></small>'}</td><td>${P[id].t} (${LETTER[id]})</td><td>${P[id].sol}</td></tr>`).join('')).join('')}</table></div>
+ <div class="acts"><button type="button" class="btn ghost" id="rst">Fortschritt auf diesem Gerät löschen</button><button type="button" class="btn" data-close>Schließen</button></div>`);
+ $('#tPrev').onchange=e=>{T.preview=e.target.checked;if(!T.preview){T.show=false;if(!canEnter(S.room))S.room=0}tsave();$('#tShow').disabled=!T.preview;$('#tShow').checked=T.show;render()};
+ $('#tShow').onchange=e=>{T.show=e.target.checked;tsave();render()};
+ $('#rst').onclick=e=>{if(e.target.dataset.sure){localStorage.removeItem(KEY);location.hash='';location.reload()}else{e.target.dataset.sure=1;e.target.textContent='Wirklich löschen?'}}}
+function confetti(n=60){const C=['#e6261f','#f28c18','#f2c418','#2ea043','#1f6fe0','#7b4fe0'];for(let i=0;i<n;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=C[i%6];d.style.animationDuration=(1.6+Math.random()*1.6)+'s';d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+
+$('#calcBtn').onclick=calc;$('#helpBtn').onclick=rules;
+$('#ver').ondblclick=solutions;$('.logo').ondblclick=solutions;$('#tChip').onclick=solutions;
+(()=>{let s='';for(let i=0;i<3000;i++)s+=Math.random()<.5?'0':'1';$('#bits').textContent=s})();
+if(!canEnter(S.room))S.room=0;
+render();
+if(location.hash==='#lehrkraft'||location.hash==='#loesungen')solutions();else if(!S.seen&&!T.preview)rules();
+</script>
+</body>
+</html>
